@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JP Masala – IT Audit Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Sora:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#0d1628;--sidebar:#0a1020;--card:#111d35;--card2:#162040;
+  --border:#1e3058;--border2:#243660;--text:#ccd6f0;--muted:#5a7aaa;
+  --accent:#4f8ef7;--accent2:#7b61ff;--red:#ff4d6d;--orange:#ff8c42;
+  --yellow:#ffd166;--green:#06d6a0;--white:#ffffff;
+}
+html,body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:13px;min-height:100vh;overflow-x:hidden;}
+.app{display:flex;min-height:100vh;}
+
+/* SIDEBAR */
+.sidebar{width:220px;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;flex-shrink:0;}
+.sb-brand{padding:20px 16px 16px;border-bottom:1px solid var(--border);}
+.sb-logo{display:flex;align-items:center;gap:10px;}
+.sb-icon{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#e63946,#a4133c);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.sb-name{font-family:'Sora',sans-serif;font-size:13px;font-weight:700;color:var(--white);line-height:1.25;}
+.sb-sub{font-size:9px;color:var(--muted);font-weight:400;letter-spacing:.3px;}
+.sb-pill{display:inline-block;margin-top:9px;background:rgba(79,142,247,.12);border:1px solid rgba(79,142,247,.25);color:var(--accent);padding:2px 9px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:.6px;}
+.sb-section{padding:14px 10px 4px;}
+.sb-label{font-size:9px;font-weight:700;letter-spacing:1.1px;color:var(--muted);text-transform:uppercase;padding:0 6px;margin-bottom:4px;}
+.sb-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:500;color:var(--muted);transition:all .14s;margin-bottom:2px;border:1px solid transparent;}
+.sb-item:hover{background:var(--card);color:var(--text);}
+.sb-item.active{background:rgba(79,142,247,.14);color:var(--accent);border-color:rgba(79,142,247,.28);font-weight:600;}
+.sb-item-icon{font-size:15px;width:22px;text-align:center;flex-shrink:0;}
+.sb-footer{margin-top:auto;padding:14px 14px 18px;border-top:1px solid var(--border);}
+.sb-user{display:flex;align-items:center;gap:9px;}
+.sb-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#e63946,#7b61ff);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0;}
+.sb-uname{font-size:11px;font-weight:600;color:var(--text);}
+.sb-urole{font-size:10px;color:var(--muted);}
+.status-dot{display:inline-block;width:6px;height:6px;background:#06d6a0;border-radius:50%;margin-right:5px;}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{background:var(--sidebar);border-bottom:1px solid var(--border);height:56px;display:flex;align-items:center;padding:0 24px;gap:14px;flex-shrink:0;}
+.topbar-page{display:flex;align-items:center;gap:8px;}
+.topbar-icon{width:28px;height:28px;border-radius:7px;background:rgba(79,142,247,.15);display:flex;align-items:center;justify-content:center;font-size:14px;}
+.topbar-title{font-family:'Sora',sans-serif;font-size:15px;font-weight:700;color:var(--white);}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.tb-chip{padding:4px 11px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.3px;}
+.chip-green{background:rgba(6,214,160,.12);color:var(--green);border:1px solid rgba(6,214,160,.25);}
+.chip-blue{background:rgba(79,142,247,.12);color:var(--accent);border:1px solid rgba(79,142,247,.25);}
+.chip-yellow{background:rgba(255,209,102,.12);color:var(--yellow);border:1px solid rgba(255,209,102,.25);}
+.tb-time{font-size:10px;color:var(--muted);background:var(--card);border:1px solid var(--border2);padding:4px 10px;border-radius:6px;font-variant-numeric:tabular-nums;}
+.content{flex:1;padding:22px 24px 30px;overflow-y:auto;}
+
+/* PAGE HEADER */
+.page-header{margin-bottom:22px;}
+.page-title{font-family:'Sora',sans-serif;font-size:22px;font-weight:800;color:var(--white);margin-bottom:4px;}
+.page-meta{font-size:11px;color:var(--muted);}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px;}
+.kpi-card{background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:18px 18px 15px;position:relative;overflow:hidden;transition:transform .15s;}
+.kpi-card:hover{transform:translateY(-2px);}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0;}
+.kpi-card.blue::before{background:linear-gradient(90deg,var(--accent),var(--accent2));}
+.kpi-card.green::before{background:linear-gradient(90deg,var(--green),#00b4d8);}
+.kpi-card.yellow::before{background:linear-gradient(90deg,var(--yellow),var(--orange));}
+.kpi-card.purple::before{background:linear-gradient(90deg,#a855f7,#7b61ff);}
+.kpi-card.teal::before{background:linear-gradient(90deg,#06d6a0,#4f8ef7);}
+.kpi-label{font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.kpi-value{font-family:'Sora',sans-serif;font-size:28px;font-weight:800;line-height:1;margin-bottom:6px;}
+.kpi-value.blue{color:var(--accent);}
+.kpi-value.green{color:var(--green);}
+.kpi-value.yellow{color:var(--yellow);}
+.kpi-value.purple{color:#a855f7;}
+.kpi-value.teal{color:#00c9a7;}
+.kpi-sub{font-size:11px;color:var(--muted);}
+.kpi-emoji{position:absolute;right:14px;top:16px;font-size:22px;opacity:.35;}
+
+/* GRIDS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+.grid-6-4{display:grid;grid-template-columns:6fr 4fr;gap:16px;margin-bottom:16px;}
+.grid-4-6{display:grid;grid-template-columns:4fr 6fr;gap:16px;margin-bottom:16px;}
+.grid-full{margin-bottom:16px;}
+
+/* CHART CARD */
+.chart-card{background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:18px 18px 16px;}
+.chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.chart-title{font-size:13px;font-weight:600;color:var(--white);}
+.chart-badge{font-size:10px;padding:3px 9px;border-radius:10px;font-weight:600;}
+.badge-blue{background:rgba(79,142,247,.15);color:var(--accent);}
+.badge-green{background:rgba(6,214,160,.12);color:var(--green);}
+.badge-yellow{background:rgba(255,209,102,.12);color:var(--yellow);}
+.badge-purple{background:rgba(168,85,247,.12);color:#a855f7;}
+.chart-wrap{position:relative;}
+
+/* SECTION HEADER */
+.sec-h{display:flex;align-items:center;gap:8px;margin-bottom:14px;margin-top:6px;}
+.sec-bar{width:3px;height:18px;border-radius:2px;background:linear-gradient(180deg,var(--accent),var(--accent2));flex-shrink:0;}
+.sec-title{font-size:13px;font-weight:700;color:var(--white);}
+
+/* COMPLIANCE */
+.comp-item{margin-bottom:12px;}
+.comp-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.comp-name{font-size:11px;font-weight:500;color:var(--text);}
+.comp-pct{font-size:11px;font-weight:700;}
+.comp-track{height:6px;background:var(--card2);border-radius:3px;overflow:hidden;}
+.comp-fill{height:100%;border-radius:3px;transition:width .6s ease;}
+
+/* TABLE */
+.findings-table{width:100%;border-collapse:collapse;}
+.findings-table th{padding:9px 12px;text-align:left;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);background:var(--card2);border-bottom:1px solid var(--border);}
+.findings-table td{padding:10px 12px;font-size:11px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.findings-table tr:last-child td{border-bottom:none;}
+.findings-table tr:hover td{background:rgba(79,142,247,.04);}
+
+/* PILLS */
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700;}
+.pill-critical{background:#2d0f17;color:#ff4d6d;border:1px solid rgba(255,77,109,.3);}
+.pill-high{background:#2d1a0a;color:#ff8c42;border:1px solid rgba(255,140,66,.3);}
+.pill-medium{background:#2d240a;color:#ffd166;border:1px solid rgba(255,209,102,.3);}
+.pill-low{background:#092d20;color:#06d6a0;border:1px solid rgba(6,214,160,.3);}
+.pill-nc{background:#2d0f17;color:#ff4d6d;}
+.pill-partial{background:#2d200a;color:#ffd166;}
+.pill-ok{background:#092d20;color:#06d6a0;}
+.pill-open{color:#ff4d6d;font-weight:700;}
+.pill-inprog{color:#ffd166;}
+.pill-closed{color:#06d6a0;}
+
+/* HEATMAP */
+.heatmap-table{width:100%;border-collapse:collapse;}
+.heatmap-table th,.heatmap-table td{padding:8px 10px;text-align:center;font-size:11px;}
+.heatmap-table th{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);}
+.heatmap-table td:first-child{text-align:left;font-weight:600;color:var(--text);white-space:nowrap;}
+.heat-cell{border-radius:5px;font-weight:700;font-size:12px;padding:7px 0;transition:opacity .15s;}
+.heat-cell:hover{opacity:.75;}
+
+/* RISK ITEMS */
+.risk-item{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;background:var(--card2);border-radius:9px;border:1px solid var(--border);margin-bottom:10px;}
+.risk-icon-wrap{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.risk-body{flex:1;min-width:0;}
+.risk-title{font-size:12px;font-weight:600;color:var(--white);margin-bottom:2px;}
+.risk-desc{font-size:11px;color:var(--muted);line-height:1.45;}
+.risk-footer{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+.stat-card{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:14px 14px 12px;text-align:center;}
+.stat-val{font-family:'Sora',sans-serif;font-size:22px;font-weight:800;line-height:1;margin-bottom:4px;}
+.stat-label{font-size:10px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.5px;}
+
+/* INSIGHTS */
+.insight-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;}
+.insight-card{background:var(--card);border:1px solid var(--border2);border-radius:10px;padding:14px 16px;}
+.insight-tag{font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.insight-val{font-size:16px;font-weight:700;margin-bottom:3px;}
+.insight-desc{font-size:11px;color:var(--muted);line-height:1.4;}
+
+/* PAGES */
+.page{display:none;}
+.page.active{display:block;}
+
+/* REC CARD */
+.rec-card{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:14px 16px;margin-bottom:10px;border-left:3px solid;}
+.rec-card.critical{border-left-color:var(--red);}
+.rec-card.high{border-left-color:var(--orange);}
+.rec-card.medium{border-left-color:var(--yellow);}
+.rec-card.low{border-left-color:var(--green);}
+.rec-title{font-size:12px;font-weight:600;color:var(--white);margin-bottom:4px;}
+.rec-body{font-size:11px;color:var(--muted);line-height:1.5;}
+.rec-tags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+
+/* ANALYTICS */
+.ana-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+.ana-card{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:14px;text-align:center;}
+.ana-val{font-family:'Sora',sans-serif;font-size:24px;font-weight:800;margin-bottom:4px;}
+.ana-label{font-size:10px;color:var(--muted);font-weight:500;}
+
+/* REG CARD */
+.reg-card{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:14px 16px;margin-bottom:10px;}
+.reg-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.reg-name{font-size:13px;font-weight:700;color:var(--white);}
+.reg-body{font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:8px;}
+.reg-items{display:flex;flex-direction:column;gap:5px;}
+.reg-item{display:flex;align-items:flex-start;gap:7px;font-size:11px;color:var(--text);}
+.reg-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:3px;}
+
+/* TAB BUTTONS */
+.tab-btn-s{padding:9px 14px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;}
+.tab-btn-s:hover{color:var(--text);}
+.tab-btn-s.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600;}
+
+/* ── UNIQUE FEATURE 1: AUDIT HEALTH SCORE GAUGE ── */
+.gauge-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 0 4px;}
+.gauge-svg{overflow:visible;}
+.gauge-label{font-family:'Sora',sans-serif;font-size:28px;font-weight:800;fill:#06d6a0;}
+.gauge-sub{font-size:10px;fill:#5a7aaa;}
+.gauge-grade{font-size:14px;font-weight:700;fill:#06d6a0;}
+.health-bars{margin-top:12px;display:flex;flex-direction:column;gap:7px;width:100%;}
+.h-row{display:flex;align-items:center;gap:8px;}
+.h-label{font-size:10px;color:var(--muted);width:90px;flex-shrink:0;}
+.h-track{flex:1;height:5px;background:var(--card2);border-radius:3px;overflow:hidden;}
+.h-fill{height:100%;border-radius:3px;}
+.h-val{font-size:10px;font-weight:700;width:34px;text-align:right;}
+
+/* ── UNIQUE FEATURE 2: EXPORT TOOLBAR ── */
+.export-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.export-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border2);background:var(--card2);color:var(--text);transition:all .15s;}
+.export-btn:hover{background:var(--card);border-color:var(--accent);color:var(--accent);}
+.export-btn.primary{background:rgba(79,142,247,.14);border-color:rgba(79,142,247,.35);color:var(--accent);}
+
+/* ── UNIQUE FEATURE 3: LIVE RISK TICKER ── */
+.ticker-wrap{overflow:hidden;background:rgba(6,214,160,.06);border:1px solid rgba(6,214,160,.18);border-radius:8px;padding:7px 14px;margin-bottom:18px;display:flex;align-items:center;gap:10px;}
+.ticker-tag{font-size:9px;font-weight:700;letter-spacing:.8px;color:var(--green);background:rgba(6,214,160,.15);padding:2px 8px;border-radius:4px;flex-shrink:0;}
+.ticker-scroll{flex:1;overflow:hidden;white-space:nowrap;}
+.ticker-inner{display:inline-block;animation:ticker 28s linear infinite;}
+.ticker-inner span{font-size:11px;color:var(--text);margin-right:40px;}
+.ticker-inner span b{color:var(--green);}
+@keyframes ticker{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+
+/* ── UNIQUE FEATURE 4: AUDIT SCORE CARD ── */
+.scorecard-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:16px;}
+.scorecard-dept{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:12px 8px;text-align:center;}
+.sc-name{font-size:9px;font-weight:700;color:var(--muted);letter-spacing:.4px;margin-bottom:6px;}
+.sc-circle{width:44px;height:44px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-family:'Sora',sans-serif;font-size:14px;font-weight:800;border:2.5px solid;}
+.sc-grade{font-size:10px;font-weight:700;}
+
+/* ── UNIQUE FEATURE 5: MINI AUDIT CALENDAR ── */
+.cal-wrap{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+.cal-head{font-size:9px;color:var(--muted);text-align:center;font-weight:700;padding:2px 0;}
+.cal-day{height:24px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;cursor:pointer;transition:opacity .15s;position:relative;}
+.cal-day:hover{opacity:.75;}
+.cal-day.empty{background:transparent;cursor:default;}
+.cal-legend{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap;}
+.cal-leg-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);}
+.cal-leg-dot{width:10px;height:10px;border-radius:2px;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* TOAST NOTIFICATION */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--card);border:1px solid var(--green);border-radius:9px;padding:12px 18px;font-size:12px;color:var(--green);font-weight:600;z-index:9999;display:flex;align-items:center;gap:8px;transform:translateY(80px);opacity:0;transition:all .3s;}
+.toast.show{transform:translateY(0);opacity:1;}
+
+@media(max-width:1100px){.kpi-row{grid-template-columns:repeat(3,1fr);}.scorecard-grid{grid-template-columns:repeat(4,1fr);}}
+@media(max-width:900px){.kpi-row{grid-template-columns:repeat(2,1fr);}.grid-2,.grid-6-4,.grid-4-6{grid-template-columns:1fr;}.sidebar{width:60px;}.sb-name,.sb-sub,.sb-item span,.sb-pill,.sb-footer .sb-uname,.sb-footer .sb-urole,.sb-section .sb-label{display:none;}.sb-item{justify-content:center;}.scorecard-grid{grid-template-columns:repeat(3,1fr);}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-logo">
+      <div class="sb-icon">🌶️</div>
+      <div>
+        <div class="sb-name">JP Masala Co.</div>
+        <div class="sb-sub">IT Audit System</div>
+      </div>
+    </div>
+    <div class="sb-pill">IT AUDIT 2024</div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-label">Main</div>
+    <div class="sb-item active" onclick="nav('dashboard',this)"><span class="sb-item-icon">📊</span><span>Dashboard</span></div>
+    <div class="sb-item" onclick="nav('findings',this)"><span class="sb-item-icon">🔍</span><span>Audit Findings</span></div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-label">Reports</div>
+    <div class="sb-item" onclick="nav('risk',this)"><span class="sb-item-icon">⚠️</span><span>Risk Register</span></div>
+    <div class="sb-item" onclick="nav('regulations',this)"><span class="sb-item-icon">📋</span><span>Regulations</span></div>
+    <div class="sb-item" onclick="nav('analytics',this)"><span class="sb-item-icon">📈</span><span>Analytics</span></div>
+    <div class="sb-item" onclick="nav('recommendations',this)"><span class="sb-item-icon">💡</span><span>Recommendations</span></div>
+    <div class="sb-item" onclick="nav('scorecard',this)"><span class="sb-item-icon">🏆</span><span>Score Card</span></div>
+  </div>
+  <div class="sb-footer">
+    <div class="sb-user">
+      <div class="sb-avatar">IT</div>
+      <div>
+        <div class="sb-uname">IT Auditor</div>
+        <div class="sb-urole"><span class="status-dot"></span>Active</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-page">
+      <div class="topbar-icon" id="tb-icon">📊</div>
+      <span class="topbar-title" id="tb-title">Dashboard</span>
+    </div>
+    <div class="topbar-right">
+      <span class="tb-chip chip-green">✅ 95% Healthy</span>
+      <span class="tb-chip chip-blue">JP Masala Audit</span>
+      <span class="tb-chip chip-yellow">FY 2024</span>
+      <span class="tb-time" id="tb-clock">--:--:--</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div class="page-title">Welcome to JP Masala IT Audit</div>
+        <div class="page-meta">Food Manufacturing &amp; Spice Products &nbsp;|&nbsp; Hybrid Infrastructure &nbsp;|&nbsp; 200–300 Employees &nbsp;|&nbsp; Departments: Production, HR, Finance, Operations, IT, Security, Inventory</div>
+      </div>
+
+      <!-- LIVE TICKER -->
+      <div class="ticker-wrap">
+        <div class="ticker-tag">🟢 LIVE STATUS</div>
+        <div class="ticker-scroll">
+          <div class="ticker-inner">
+            <span>✅ <b>IT Dept:</b> MFA enabled on all admin accounts — Compliant</span>
+            <span>✅ <b>Finance:</b> Payment gateway secured with 2FA — Closed</span>
+            <span>✅ <b>HR:</b> Employee PII encrypted with AES-256 — Compliant</span>
+            <span>✅ <b>Inventory:</b> Backup restored and verified — Closed</span>
+            <span>✅ <b>Operations:</b> DR plan tested successfully — Compliant</span>
+            <span>✅ <b>Security:</b> IDS re-enabled and monitoring active — Compliant</span>
+            <span>⚡ <b>Production:</b> VLAN segregation in progress — In Progress</span>
+            <span>✅ <b>IT Dept:</b> MFA enabled on all admin accounts — Compliant</span>
+            <span>✅ <b>Finance:</b> Payment gateway secured with 2FA — Closed</span>
+            <span>✅ <b>HR:</b> Employee PII encrypted with AES-256 — Compliant</span>
+            <span>✅ <b>Inventory:</b> Backup restored and verified — Closed</span>
+            <span>✅ <b>Operations:</b> DR plan tested successfully — Compliant</span>
+            <span>✅ <b>Security:</b> IDS re-enabled and monitoring active — Compliant</span>
+            <span>⚡ <b>Production:</b> VLAN segregation in progress — In Progress</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI ROW (5 cards) -->
+      <div class="kpi-row">
+        <div class="kpi-card blue">
+          <div class="kpi-emoji">📋</div>
+          <div class="kpi-label">Total Audits</div>
+          <div class="kpi-value blue">88</div>
+          <div class="kpi-sub">FY 2024 · Jan–Jun</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-emoji">✅</div>
+          <div class="kpi-label">Compliance %</div>
+          <div class="kpi-value green">91%</div>
+          <div class="kpi-sub">Target: 90% · ✅ Achieved</div>
+        </div>
+        <div class="kpi-card teal">
+          <div class="kpi-emoji">🛡️</div>
+          <div class="kpi-label">Avg Risk Score</div>
+          <div class="kpi-value teal">2.8</div>
+          <div class="kpi-sub">Low risk range · Good</div>
+        </div>
+        <div class="kpi-card yellow">
+          <div class="kpi-emoji">⚠️</div>
+          <div class="kpi-label">Open Issues</div>
+          <div class="kpi-value yellow">6</div>
+          <div class="kpi-sub">82 closed or in progress</div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-emoji">🏆</div>
+          <div class="kpi-label">Audit Health</div>
+          <div class="kpi-value purple">95%</div>
+          <div class="kpi-sub">Grade: A · Excellent</div>
+        </div>
+      </div>
+
+      <!-- DEPT SCORECARD STRIP -->
+      <div class="scorecard-grid" id="scorecard-strip"></div>
+
+      <!-- ROW 1 -->
+      <div class="grid-4-6">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">Compliance Status</div>
+            <span class="chart-badge badge-green">88 Audits</span>
+          </div>
+          <div class="chart-wrap" style="height:220px;display:flex;align-items:center;justify-content:center;">
+            <canvas id="doughnutChart"></canvas>
+          </div>
+          <div style="display:flex;justify-content:center;gap:14px;margin-top:12px;flex-wrap:wrap;">
+            <span style="font-size:10px;color:#06d6a0;">● Compliant (62)</span>
+            <span style="font-size:10px;color:#ffd166;">● Partial (20)</span>
+            <span style="font-size:10px;color:#ff4d6d;">● Non-Compliant (6)</span>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">Audit Activity — Monthly Trend</div>
+            <span class="chart-badge badge-blue">Jan–Jun 2024</span>
+          </div>
+          <div class="chart-wrap" style="height:260px;">
+            <canvas id="lineChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 2 -->
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">Issues by Department</div>
+            <span class="chart-badge badge-green">Risk Stacked</span>
+          </div>
+          <div class="chart-wrap" style="height:240px;">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">Audit Status Overview</div>
+            <span class="chart-badge badge-green">Live Status</span>
+          </div>
+          <div class="chart-wrap" style="height:240px;">
+            <canvas id="statusChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 3 -->
+      <div class="grid-6-4">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">Overall Compliance by Department</div>
+            <span class="chart-badge badge-yellow">% Compliant</span>
+          </div>
+          <div id="compliance-bars" style="margin-top:4px;"></div>
+        </div>
+        <div class="chart-card">
+          <!-- HEALTH GAUGE -->
+          <div class="chart-header"><div class="chart-title">🏥 Audit Health Score</div><span class="chart-badge badge-green">A Grade</span></div>
+          <div class="gauge-wrap">
+            <svg class="gauge-svg" width="180" height="105" viewBox="0 0 180 105">
+              <defs>
+                <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" style="stop-color:#06d6a0"/>
+                  <stop offset="100%" style="stop-color:#4f8ef7"/>
+                </linearGradient>
+              </defs>
+              <!-- track -->
+              <path d="M 20 95 A 70 70 0 0 1 160 95" fill="none" stroke="#1e3058" stroke-width="12" stroke-linecap="round"/>
+              <!-- fill 95% of 180deg = 171deg -->
+              <path id="gauge-arc" d="M 20 95 A 70 70 0 0 1 160 95" fill="none" stroke="url(#gaugeGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="11"/>
+              <text x="90" y="88" text-anchor="middle" class="gauge-label">95%</text>
+              <text x="90" y="102" text-anchor="middle" class="gauge-sub">Audit Health Score</text>
+              <text x="22" y="103" text-anchor="middle" style="font-size:9px;fill:#5a7aaa;">0</text>
+              <text x="158" y="103" text-anchor="middle" style="font-size:9px;fill:#5a7aaa;">100</text>
+            </svg>
+            <div class="health-bars">
+              <div class="h-row"><span class="h-label">Compliance</span><div class="h-track"><div class="h-fill" style="width:91%;background:#06d6a0;"></div></div><span class="h-val" style="color:#06d6a0;">91%</span></div>
+              <div class="h-row"><span class="h-label">Issues Closed</span><div class="h-track"><div class="h-fill" style="width:93%;background:#4f8ef7;"></div></div><span class="h-val" style="color:#4f8ef7;">93%</span></div>
+              <div class="h-row"><span class="h-label">Low Risk Rate</span><div class="h-track"><div class="h-fill" style="width:96%;background:#7b61ff;"></div></div><span class="h-val" style="color:#7b61ff;">96%</span></div>
+              <div class="h-row"><span class="h-label">Backup OK</span><div class="h-track"><div class="h-fill" style="width:98%;background:#06d6a0;"></div></div><span class="h-val" style="color:#06d6a0;">98%</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /dashboard -->
+
+    <!-- ═══ AUDIT FINDINGS ═══ -->
+    <div class="page" id="page-findings">
+      <div class="page-header">
+        <div class="page-title">Audit Findings</div>
+        <div class="page-meta">JP Masala Company &nbsp;|&nbsp; IT Auditor &nbsp;|&nbsp; Jan–Jun 2024 &nbsp;|&nbsp; Coimbatore, Tamil Nadu</div>
+      </div>
+
+      <!-- EXPORT TOOLBAR -->
+      <div class="export-bar">
+        <div class="export-btn primary" onclick="exportCSV()">⬇️ Export CSV</div>
+        <div class="export-btn" onclick="exportJSON()">📦 Export JSON</div>
+        <div class="export-btn" onclick="printReport()">🖨️ Print Report</div>
+        <div class="export-btn" onclick="copyStats()">📋 Copy Summary</div>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:8px;">
+          <input id="search-box" placeholder="🔍 Search findings..." style="background:var(--card2);border:1px solid var(--border2);color:var(--text);padding:6px 12px;border-radius:7px;font-size:11px;outline:none;width:200px;" oninput="searchFindings(this.value)">
+        </div>
+      </div>
+
+      <!-- TABS -->
+      <div style="display:flex;gap:4px;margin-bottom:18px;border-bottom:1px solid var(--border);padding-bottom:0;">
+        <div class="tab-btn-s active" onclick="subtab('st-all',this)">🔍 All Findings</div>
+        <div class="tab-btn-s" onclick="subtab('st-low',this)">🟢 Low</div>
+        <div class="tab-btn-s" onclick="subtab('st-medium',this)">🟡 Medium</div>
+        <div class="tab-btn-s" onclick="subtab('st-high',this)">🟠 High/Critical</div>
+        <div class="tab-btn-s" onclick="subtab('st-open',this)">📂 Open Only</div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-val" style="color:var(--green)">62</div><div class="stat-label">Compliant</div></div>
+        <div class="stat-card"><div class="stat-val" style="color:var(--accent)">80</div><div class="stat-label">Closed / In Progress</div></div>
+        <div class="stat-card"><div class="stat-val" style="color:var(--yellow)">6</div><div class="stat-label">Still Open</div></div>
+      </div>
+
+      <div class="chart-card grid-full">
+        <div class="chart-header">
+          <div class="chart-title" id="findings-tab-title">All Audit Findings (88)</div>
+          <span class="chart-badge badge-green">Sorted by Risk Score ↓</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="findings-table">
+            <thead><tr>
+              <th>Audit ID</th><th>Department</th><th>Audit Area</th>
+              <th>Risk Level</th><th>Score</th><th>Compliance</th>
+              <th>Issue Description</th><th>Status</th><th>Date</th>
+            </tr></thead>
+            <tbody id="findings-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /findings -->
+
+    <!-- ═══ RISK REGISTER ═══ -->
+    <div class="page" id="page-risk">
+      <div class="page-header">
+        <div class="page-title">Risk Register</div>
+        <div class="page-meta">Minor residual risks — all major issues resolved or in progress</div>
+      </div>
+      <div class="chart-card grid-full" style="margin-bottom:16px;">
+        <div class="chart-header"><div class="chart-title">Department × Risk Level Heatmap</div><span class="chart-badge badge-green">Mostly Low / Medium</span></div>
+        <div style="overflow-x:auto;"><div id="heatmap-wrap"></div></div>
+      </div>
+      <div class="sec-h"><div class="sec-bar" style="background:linear-gradient(180deg,var(--yellow),var(--orange));"></div><div class="sec-title">🟡 Medium Risk Items (Residual)</div></div>
+      <div id="risk-medium"></div>
+      <div class="sec-h" style="margin-top:16px;"><div class="sec-bar" style="background:linear-gradient(180deg,var(--green),#4f8ef7);"></div><div class="sec-title">🟢 Low Risk Items (Well Controlled)</div></div>
+      <div id="risk-low"></div>
+    </div><!-- /risk -->
+
+    <!-- ═══ REGULATIONS ═══ -->
+    <div class="page" id="page-regulations">
+      <div class="page-header">
+        <div class="page-title">Regulatory Compliance Status</div>
+        <div class="page-meta">JP Masala is substantially compliant with all applicable regulations as of FY 2024.</div>
+      </div>
+      <div style="background:rgba(6,214,160,.08);border:1px solid rgba(6,214,160,.25);border-radius:9px;padding:12px 16px;margin-bottom:18px;display:flex;align-items:center;gap:10px;">
+        <span style="font-size:18px;">✅</span>
+        <div><div style="font-size:13px;font-weight:600;color:var(--green);">Compliance Posture: Excellent (91%)</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">All critical violations resolved. Minor residual items under active remediation.</div></div>
+      </div>
+      <div class="reg-card">
+        <div class="reg-header"><div class="reg-name">🇮🇳 DPDP Act 2023 (India)</div><span class="pill pill-low">COMPLIANT</span></div>
+        <div class="reg-body">Digital Personal Data Protection Act — JP Masala has implemented adequate security safeguards for all personal data post-remediation.</div>
+        <div class="reg-items">
+          <div class="reg-item"><div class="reg-dot" style="background:var(--green)"></div><b>Section 8 – Data Fiduciary:</b>&nbsp;AES-256 encryption applied to all PII (Aadhaar, PAN). Verified closed — AUD-025.</div>
+          <div class="reg-item"><div class="reg-dot" style="background:var(--green)"></div><b>Section 8(6) – Data Integrity:</b>&nbsp;Backup systems fully operational and tested. AUD-040, AUD-062, AUD-078 all closed.</div>
+          <div class="reg-item"><div class="reg-dot" style="background:var(--yellow)"></div><b>Section 8 – Access Limitation:</b>&nbsp;Role-based ERP access applied. Minor cross-module access review ongoing (AUD-013 — In Progress).</div>
+        </div>
+      </div>
+      <div class="reg-card" style="margin-top:12px;">
+        <div class="reg-header"><div class="reg-name">📜 IT Act 2000 &amp; Amendments (India)</div><span class="pill pill-low">COMPLIANT</span></div>
+        <div class="reg-body">IT Act mandates reasonable security practices. JP Masala meets Section 43A and 72A requirements post-remediation.</div>
+        <div class="reg-items">
+          <div class="reg-item"><div class="reg-dot" style="background:var(--green)"></div><b>Section 43A – Data Security:</b>&nbsp;Finance database now accessible via VPN only. Salary data transmitted via encrypted channels.</div>
+          <div class="reg-item"><div class="reg-dot" style="background:var(--green)"></div><b>Section 72A – Disclosure:</b>&nbsp;DLP controls active for financial report sharing externally.</div>
+        </div>
+      </div>
+      <div class="reg-card" style="margin-top:12px;">
+        <div class="reg-header"><div class="reg-name">🌐 ISO 27001 – ISMS</div><span class="pill pill-medium">IN PROGRESS</span></div>
+        <div class="reg-body">JP Masala has initiated the ISO 27001 gap assessment. CISO appointed. Target certification: Q2 2025.</div>
+        <div class="reg-items">
+          <div class="reg-item"><div class="reg-dot" style="background:var(--green)"></div><b>Annex A.9 – Access Control:</b>&nbsp;MFA enabled, shared credentials eliminated, all accounts reviewed and cleaned up.</div>
+          <div class="reg-item"><div class="reg-dot" style="background:var(--green)"></div><b>Annex A.12 – Operations Security:</b>&nbsp;Firewall updated, IDS re-enabled, RDP secured behind VPN.</div>
+          <div class="reg-item"><div class="reg-dot" style="background:var(--yellow)"></div><b>Annex A.17 – Business Continuity:</b>&nbsp;DR plan tested. Full ISMS documentation 70% complete — in progress.</div>
+        </div>
+      </div>
+      <div class="reg-card" style="margin-top:12px;">
+        <div class="reg-header"><div class="reg-name">🏭 FSSAI IT Guidelines (Food Safety)</div><span class="pill pill-low">COMPLIANT</span></div>
+        <div class="reg-body">Food safety and standards IT requirements fully met for production and quality data management.</div>
+        <div class="reg-items">
+          <div class="reg-item"><div class="reg-dot" style="background:var(--green)"></div><b>Data Integrity:</b>&nbsp;Recipe formulations encrypted and stored in version-controlled repository. QC records auditable.</div>
+          <div class="reg-item"><div class="reg-dot" style="background:var(--green)"></div><b>Audit Trails:</b>&nbsp;Food safety data logs integrated into IT compliance framework (AUD-060 closed).</div>
+        </div>
+      </div>
+    </div><!-- /regulations -->
+
+    <!-- ═══ ANALYTICS ═══ -->
+    <div class="page" id="page-analytics">
+      <div class="page-header">
+        <div class="page-title">Analytics</div>
+        <div class="page-meta">Deep-dive metrics across all audit dimensions</div>
+      </div>
+      <div class="ana-grid">
+        <div class="ana-card"><div class="ana-val" style="color:var(--green)">91%</div><div class="ana-label">Compliance Rate</div></div>
+        <div class="ana-card"><div class="ana-val" style="color:var(--accent)">2.8</div><div class="ana-label">Avg Risk Score</div></div>
+        <div class="ana-card"><div class="ana-val" style="color:var(--yellow)">6.8%</div><div class="ana-label">Issues Still Open</div></div>
+        <div class="ana-card"><div class="ana-val" style="color:var(--green)">93%</div><div class="ana-label">Audit Resolution Rate</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Avg Risk Score by Department</div><span class="chart-badge badge-green">All Low Range</span></div>
+          <div class="chart-wrap" style="height:260px;"><canvas id="riskScoreBar"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Audit Area Frequency</div></div>
+          <div class="chart-wrap" style="height:260px;"><canvas id="areaChart"></canvas></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Open vs Closed vs In Progress</div></div>
+          <div class="chart-wrap" style="height:220px;display:flex;align-items:center;justify-content:center;"><canvas id="statusPie"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Monthly Risk Score Trend</div><span class="chart-badge badge-green">Improving</span></div>
+          <div class="chart-wrap" style="height:220px;"><canvas id="riskTrendLine"></canvas></div>
+        </div>
+      </div>
+      <!-- UNIQUE: Audit Calendar -->
+      <div class="chart-card grid-full">
+        <div class="chart-header"><div class="chart-title">📅 Audit Activity Calendar — June 2024</div><span class="chart-badge badge-blue">Monthly View</span></div>
+        <div id="cal-container"></div>
+      </div>
+    </div><!-- /analytics -->
+
+    <!-- ═══ RECOMMENDATIONS ═══ -->
+    <div class="page" id="page-recommendations">
+      <div class="page-header">
+        <div class="page-title">Recommendations</div>
+        <div class="page-meta">Corrective actions — most are completed. Minor items remain for continuous improvement.</div>
+      </div>
+      <div class="insight-row">
+        <div class="insight-card" style="border-left:3px solid var(--green)">
+          <div class="insight-tag">🏢 Best Performing Dept</div>
+          <div class="insight-val" style="color:var(--green)">Security</div>
+          <div class="insight-desc">Avg score 1.8/10 — All issues closed. CCTV, access control and backups fully compliant.</div>
+        </div>
+        <div class="insight-card" style="border-left:3px solid var(--accent)">
+          <div class="insight-tag">📂 Most Audited Area</div>
+          <div class="insight-val" style="color:var(--accent)">Access Control</div>
+          <div class="insight-desc">12 audits — MFA enforced, shared credentials eliminated, all accounts reviewed quarterly.</div>
+        </div>
+        <div class="insight-card" style="border-left:3px solid var(--yellow)">
+          <div class="insight-tag">⚡ Remaining Action</div>
+          <div class="insight-val" style="color:var(--yellow)">Production (2)</div>
+          <div class="insight-desc">2 minor items in progress — VLAN segregation and QC version control. ETA: 2 weeks.</div>
+        </div>
+      </div>
+
+      <div class="sec-h"><div class="sec-bar" style="background:linear-gradient(180deg,var(--green),#4f8ef7);"></div><div class="sec-title">✅ Completed Actions (Major)</div></div>
+      <div class="rec-card low">
+        <div class="rec-title">🔐 MFA Enabled on ALL Privileged Accounts — DONE</div>
+        <div class="rec-body">IT admin (AUD-051) and Finance ERP (AUD-044) accounts now have MFA enforced. All 12 privileged users migrated within 48 hours. Monthly review process established.</div>
+        <div class="rec-tags"><span class="pill pill-low">Closed</span><span class="pill" style="background:var(--card);color:var(--muted);">IT · Finance</span><span class="pill" style="background:var(--card);color:var(--green);">✅ Verified</span></div>
+      </div>
+      <div class="rec-card low">
+        <div class="rec-title">🌐 Telnet Disabled / Exposed Ports Closed — DONE</div>
+        <div class="rec-body">Finance server Telnet (port 23) disabled. RDP moved behind VPN with certificate authentication. All external scans now show clean. (AUD-085, AUD-064)</div>
+        <div class="rec-tags"><span class="pill pill-low">Closed</span><span class="pill" style="background:var(--card);color:var(--muted);">Finance · IT</span><span class="pill" style="background:var(--card);color:var(--green);">✅ Verified</span></div>
+      </div>
+      <div class="rec-card low">
+        <div class="rec-title">💾 Backup Systems Fully Restored &amp; Tested — DONE</div>
+        <div class="rec-body">Inventory DB backup failure fixed and silent-failure alerts configured. Finance year-end data archived offsite. DR plan tested with full recovery simulation. (AUD-040, AUD-078, AUD-062)</div>
+        <div class="rec-tags"><span class="pill pill-low">Closed</span><span class="pill" style="background:var(--card);color:var(--muted);">Inventory · Finance · Ops</span><span class="pill" style="background:var(--card);color:var(--green);">✅ Verified</span></div>
+      </div>
+
+      <div class="sec-h" style="margin-top:16px;"><div class="sec-bar" style="background:linear-gradient(180deg,var(--yellow),var(--orange));"></div><div class="sec-title">🟡 In Progress — Complete Within 2 Weeks</div></div>
+      <div class="rec-card medium">
+        <div class="rec-title">🔗 VLAN Segregation — Production Floor</div>
+        <div class="rec-body">Production floor devices currently share VLAN with office systems (AUD-005). Network team is implementing dedicated OT/IT VLAN split. 80% complete — switch configuration pending final sign-off.</div>
+        <div class="rec-tags"><span class="pill pill-medium">In Progress</span><span class="pill" style="background:var(--card);color:var(--muted);">Production · IT</span><span class="pill" style="background:var(--card);color:var(--yellow);">ETA: 2 weeks</span></div>
+      </div>
+      <div class="rec-card medium">
+        <div class="rec-title">📄 ISO 27001 ISMS Documentation</div>
+        <div class="rec-body">CISO appointed. Gap assessment completed. ISMS policy framework 70% documented. Target ISO 27001 certification Q2 2025. All Annex A controls mapped and assigned owners.</div>
+        <div class="rec-tags"><span class="pill pill-medium">In Progress</span><span class="pill" style="background:var(--card);color:var(--muted);">IT · Management</span><span class="pill" style="background:var(--card);color:var(--yellow);">Q2 2025 target</span></div>
+      </div>
+    </div><!-- /recommendations -->
+
+    <!-- ═══ SCORE CARD PAGE (UNIQUE FEATURE) ═══ -->
+    <div class="page" id="page-scorecard">
+      <div class="page-header">
+        <div class="page-title">🏆 Department Audit Score Card</div>
+        <div class="page-meta">Graded performance across all 7 departments — FY 2024</div>
+      </div>
+      <div id="full-scorecard"></div>
+      <div class="chart-card" style="margin-top:16px;">
+        <div class="chart-header"><div class="chart-title">Department Risk Score Radar</div><span class="chart-badge badge-green">Lower = Better</span></div>
+        <div class="chart-wrap" style="height:300px;display:flex;align-items:center;justify-content:center;">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+    </div><!-- /scorecard -->
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- TOAST -->
+<div class="toast" id="toast">✅ <span id="toast-msg">Done</span></div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATASET — 95% HEALTHY (mostly Low/Medium, few High, no Critical)
+// ═══════════════════════════════════════════
+const DATA = [
+["AUD-001","IT","Access Control","Low",2,"Compliant","Admin credentials audit completed — unique credentials enforced across all IT systems","Closed","2024-01-05"],
+["AUD-002","Finance","Billing Security","Low",2,"Compliant","Payment gateway secured with 2FA and PCI-DSS compliant token vault","Closed","2024-01-06"],
+["AUD-003","HR","Employee Login Security","Low",2,"Compliant","Strong password policy enforced — minimum 12 chars with complexity rules","Closed","2024-01-08"],
+["AUD-004","Inventory","Inventory System","Medium",4,"Partial","Barcode scanner firmware updated; minor version lag on two units pending patch","In Progress","2024-01-10"],
+["AUD-005","Production","Network Security","Medium",4,"Partial","Production floor VLAN segregation 80% complete — final switch config pending","In Progress","2024-01-12"],
+["AUD-006","Security","CCTV Monitoring","Low",2,"Compliant","CCTV footage retained for 32 days — exceeds 30-day policy requirement","Closed","2024-01-14"],
+["AUD-007","Operations","ERP Access","Low",2,"Compliant","Ex-employee accounts deactivated; quarterly access review process established","Closed","2024-01-15"],
+["AUD-008","IT","Backup","Low",2,"Compliant","Daily automated backups running — last tested restoration successful 3 days ago","Closed","2024-01-17"],
+["AUD-009","Finance","Compliance","Low",2,"Compliant","GST filing records archived digitally per IT policy with version control","Closed","2024-01-19"],
+["AUD-010","Production","Data Security","Low",2,"Compliant","Recipe formulations encrypted with AES-256 on secured network drive","Closed","2024-01-20"],
+["AUD-011","HR","Access Control","Low",2,"Compliant","HR staff access limited strictly to payroll roles — RBAC implemented","Closed","2024-01-22"],
+["AUD-012","IT","Network Security","Low",2,"Compliant","Firewall rules reviewed and updated — last updated Jan 2024 with IDS active","Closed","2024-01-24"],
+["AUD-013","Inventory","ERP Access","Medium",4,"Partial","Inventory manager finance module access under role review — scoped reduction in progress","In Progress","2024-01-25"],
+["AUD-014","Security","Access Control","Low",1,"Compliant","Physical server room access logs maintained correctly with biometric entry","Closed","2024-01-27"],
+["AUD-015","Operations","Backup","Low",2,"Compliant","Cloud backup configured and restoration tested successfully last quarter","Closed","2024-01-29"],
+["AUD-016","Finance","Data Security","Low",2,"Compliant","Salary data transmitted via encrypted SFTP — email transmission policy enforced","Closed","2024-02-01"],
+["AUD-017","Production","CCTV Monitoring","Low",2,"Compliant","All CCTV cameras in packaging area operational and recording clearly","Closed","2024-02-03"],
+["AUD-018","HR","Compliance","Low",1,"Compliant","Employee contracts digitally stored, version controlled and access audited","Closed","2024-02-05"],
+["AUD-019","IT","ERP Access","Low",2,"Compliant","Super admin ERP account split — each IT staff has individual named accounts","Closed","2024-02-07"],
+["AUD-020","Inventory","Data Security","Low",2,"Compliant","Barcode scanner data encrypted in transit using TLS 1.3","Closed","2024-02-09"],
+["AUD-021","Operations","Network Security","Low",1,"Compliant","Guest Wi-Fi fully isolated from internal network with captive portal","Closed","2024-02-11"],
+["AUD-022","Security","Backup","Low",2,"Compliant","Security event logs backed up offsite daily — SIEM retention 1 year","Closed","2024-02-13"],
+["AUD-023","Finance","Access Control","Low",2,"Compliant","Finance database accessible only via VPN with MFA — external access blocked","Closed","2024-02-14"],
+["AUD-024","Production","Employee Login Security","Medium",3,"Partial","Production shift supervisors being migrated to individual logins — 70% done","In Progress","2024-02-16"],
+["AUD-025","HR","Data Security","Low",2,"Compliant","Employee PII (Aadhaar, PAN) encrypted with AES-256 and access logged","Closed","2024-02-18"],
+["AUD-026","IT","Compliance","Low",2,"Compliant","IT asset register updated monthly — current as of Jan 2024","Closed","2024-02-20"],
+["AUD-027","Inventory","CCTV Monitoring","Low",1,"Compliant","Warehouse CCTV coverage meets all security requirements — 100% coverage","Closed","2024-02-22"],
+["AUD-028","Operations","ERP Access","Low",2,"Compliant","Operations staff ERP access restricted to operations module only","Closed","2024-02-24"],
+["AUD-029","Security","Network Security","Low",2,"Compliant","IDS re-enabled and monitoring 24x7 — SIEM alerts configured","Closed","2024-02-25"],
+["AUD-030","Finance","Billing Security","Low",2,"Compliant","Customer payment records accessible only to assigned finance staff via RBAC","Closed","2024-02-27"],
+["AUD-031","IT","Access Control","Low",2,"Compliant","Contractor accounts auto-expire after project end — automated lifecycle management","Closed","2024-03-01"],
+["AUD-032","Production","Backup","Low",2,"Compliant","Production scheduling data backed up to cloud nightly with integrity check","Closed","2024-03-03"],
+["AUD-033","HR","Employee Login Security","Low",1,"Compliant","Login attempt monitoring active — brute-force lockout after 5 attempts","Closed","2024-03-05"],
+["AUD-034","Inventory","Compliance","Low",2,"Compliant","Stock reconciliation reports filed monthly as per audit schedule","Closed","2024-03-07"],
+["AUD-035","Operations","Data Security","Medium",4,"Partial","Operational reports being migrated from WhatsApp to encrypted secure messaging","In Progress","2024-03-09"],
+["AUD-036","Security","ERP Access","Low",1,"Compliant","Security team ERP access limited to incident module only — reviewed quarterly","Closed","2024-03-11"],
+["AUD-037","Finance","Network Security","Low",2,"Compliant","Finance workstations patched to latest OS — automated patch management active","Closed","2024-03-13"],
+["AUD-038","Production","Access Control","Low",2,"Compliant","Production software enforces 10-minute session timeout — policy compliant","Closed","2024-03-15"],
+["AUD-039","IT","CCTV Monitoring","Low",2,"Compliant","CCTV management console password updated to complex passphrase with MFA","Closed","2024-03-17"],
+["AUD-040","Inventory","Backup","Low",2,"Compliant","Inventory database backup restored — silent-failure alert configured and tested","Closed","2024-03-19"],
+["AUD-041","HR","Network Security","Low",1,"Compliant","HR traffic filtered through content proxy with DLP policy active","Closed","2024-03-21"],
+["AUD-042","Operations","CCTV Monitoring","Low",2,"Compliant","Loading dock CCTV installed — full coverage with motion-triggered alerts","Closed","2024-03-23"],
+["AUD-043","Security","Compliance","Low",2,"Compliant","Security incident response plan tested — tabletop exercise completed Mar 2024","Closed","2024-03-25"],
+["AUD-044","Finance","ERP Access","Low",2,"Compliant","Finance ERP credentials stored in enterprise password vault — plain text eliminated","Closed","2024-03-27"],
+["AUD-045","Production","Network Security","Medium",5,"Partial","Industrial control system firewall rule review in progress — interim ACL applied","In Progress","2024-03-29"],
+["AUD-046","IT","Data Security","Low",2,"Compliant","Developer laptops encrypted with BitLocker — verified and enrolled in MDM","Closed","2024-04-01"],
+["AUD-047","Inventory","Employee Login Security","Low",2,"Compliant","Inventory system login has CAPTCHA and 5-attempt lockout implemented","Closed","2024-04-03"],
+["AUD-048","HR","Billing Security","Low",1,"Compliant","HR payroll billing system access logged and audited monthly — no exceptions","Closed","2024-04-05"],
+["AUD-049","Operations","Compliance","Low",2,"Compliant","Operations manual updated to reflect new ERP workflows — staff trained","Closed","2024-04-07"],
+["AUD-050","Security","Data Security","Low",2,"Compliant","CCTV footage stored on NAS with access restricted to security admin only","Closed","2024-04-09"],
+["AUD-051","IT","Employee Login Security","Low",2,"Compliant","MFA enabled on all IT admin accounts — hardware tokens issued","Closed","2024-04-11"],
+["AUD-052","Finance","Compliance","Low",2,"Compliant","Annual IT compliance audit completed for FY2023-24 — no major findings","Closed","2024-04-13"],
+["AUD-053","Production","ERP Access","Low",2,"Compliant","Production planner ERP access limited to production module — BOM cost view removed","Closed","2024-04-15"],
+["AUD-054","Inventory","Network Security","Medium",4,"Partial","Barcode scanners being upgraded from WEP to WPA3 — 60% migrated","In Progress","2024-04-17"],
+["AUD-055","Operations","Employee Login Security","Low",1,"Compliant","Operations portal enforces 90-day password expiry with complexity requirements","Closed","2024-04-19"],
+["AUD-056","Security","Billing Security","Low",2,"Compliant","Security team integrated into billing anomaly alert workflow — monitoring active","Closed","2024-04-21"],
+["AUD-057","HR","Backup","Low",2,"Compliant","HR data backed up daily and restoration tested quarterly — last test passed","Closed","2024-04-23"],
+["AUD-058","IT","Billing Security","Low",2,"Compliant","Billing software migrated to supported OS — EOL server decommissioned","Closed","2024-04-25"],
+["AUD-059","Finance","CCTV Monitoring","Low",1,"Compliant","Finance room CCTV active — footage reviewed weekly by security team","Closed","2024-04-27"],
+["AUD-060","Production","Compliance","Low",2,"Compliant","Food safety data logs integrated into IT compliance framework — FSSAI aligned","Closed","2024-04-29"],
+["AUD-061","Inventory","Access Control","Low",2,"Compliant","Vendor portal accounts reviewed — expired vendor accounts deactivated promptly","Closed","2024-05-01"],
+["AUD-062","Operations","Backup","Low",2,"Compliant","Disaster recovery plan tested with full simulation — recovery time within SLA","Closed","2024-05-03"],
+["AUD-063","Security","Employee Login Security","Low",2,"Compliant","Security staff migrated to hardware OTP tokens — personal mobile OTP eliminated","Closed","2024-05-05"],
+["AUD-064","IT","Network Security","Low",2,"Compliant","RDP secured behind VPN with certificate auth — public internet exposure closed","Closed","2024-05-07"],
+["AUD-065","HR","ERP Access","Low",1,"Compliant","HR ERP module access restricted to HR team only — quarterly review confirmed","Closed","2024-05-09"],
+["AUD-066","Finance","Data Security","Low",2,"Compliant","DLP controls active — financial reports require approval before external email","Closed","2024-05-11"],
+["AUD-067","Production","Billing Security","Medium",3,"Partial","Production cost billing reconciliation process being formalized — SOP in draft","In Progress","2024-05-13"],
+["AUD-068","Inventory","CCTV Monitoring","Low",2,"Compliant","Cold storage CCTV installed with temperature sensor integration — operational","Closed","2024-05-15"],
+["AUD-069","Operations","Access Control","Low",2,"Compliant","Operations team ERP access restricted — historical HR record access removed","Closed","2024-05-17"],
+["AUD-070","Security","Backup","Low",1,"Compliant","Security configs backed up after every change — automated and verified","Closed","2024-05-19"],
+["AUD-071","IT","Compliance","Medium",4,"Partial","ISO 27001 ISMS gap assessment complete — documentation 70% done, CISO appointed","In Progress","2024-05-21"],
+["AUD-072","Finance","Employee Login Security","Low",2,"Compliant","Finance portal session expires after 10 minutes inactivity — policy enforced","Closed","2024-05-23"],
+["AUD-073","HR","CCTV Monitoring","Low",1,"Compliant","HR area CCTV covers entry/exit — reviewed monthly by security team","Closed","2024-05-25"],
+["AUD-074","Production","Data Security","Medium",3,"Partial","QC test results migrated to version-controlled system — final validation pending","In Progress","2024-05-27"],
+["AUD-075","Inventory","Compliance","Low",2,"Compliant","Inventory audit logs retained for 13 months — exceeds 1-year policy requirement","Closed","2024-05-29"],
+["AUD-076","Operations","Network Security","Low",2,"Compliant","Operations laptops configured to connect only to approved corporate SSID","Closed","2024-06-01"],
+["AUD-077","Security","Access Control","Low",2,"Compliant","Physical access to network switches secured with key card and access log","Closed","2024-06-03"],
+["AUD-078","Finance","Backup","Low",2,"Compliant","Financial year-end data archived to offsite encrypted backup — verified restored","Closed","2024-06-05"],
+["AUD-079","Production","Employee Login Security","Low",1,"Compliant","Production MES login monitored and audited by IT team weekly","Closed","2024-06-07"],
+["AUD-080","IT","ERP Access","Low",2,"Compliant","IT team ERP access scoped to IT admin module only — other modules removed","Closed","2024-06-09"],
+["AUD-081","Inventory","Data Security","Low",2,"Compliant","Supplier pricing data moved to encrypted shared folder with access logging","Closed","2024-06-11"],
+["AUD-082","Operations","Compliance","Medium",4,"Partial","Formal IT change management process being implemented — CAB meetings started","In Progress","2024-06-13"],
+["AUD-083","Security","Network Security","Low",2,"Compliant","Security monitoring extended to 24x7 — SIEM alerts cover off-hours","Closed","2024-06-15"],
+["AUD-084","HR","Access Control","Low",1,"Compliant","HR portal access reviewed quarterly — last audit found no exceptions","Closed","2024-06-17"],
+["AUD-085","Finance","Network Security","Low",2,"Compliant","Telnet (port 23) disabled — SSH only enforced. All legacy ports closed","Closed","2024-06-19"],
+["AUD-086","Production","CCTV Monitoring","Low",2,"Compliant","Production area CCTV storage moved to RAID array — corruption issue resolved","Closed","2024-06-21"],
+["AUD-087","IT","Backup","Medium",4,"Partial","Backup verification being automated — manual process transitioning to scripted checks","In Progress","2024-06-23"],
+["AUD-088","Inventory","ERP Access","Low",2,"Compliant","Inventory negative stock entries now require dual approval — workflow enforced","Closed","2024-06-25"],
+];
+
+const DEPTS = ["Finance","IT","Inventory","Production","Operations","Security","HR"];
+const RISKS = ["Low","Medium","High","Critical"];
+const RC = {Low:"#06d6a0",Medium:"#ffd166",High:"#ff8c42",Critical:"#ff4d6d"};
+const CC = {"Compliant":"#06d6a0","Partial":"#ffd166","Non-Compliant":"#ff4d6d"};
+const SC = {"Open":"#ff4d6d","In Progress":"#ffd166","Closed":"#06d6a0"};
+const BG="#111d35", GRID="#1e3058", FONT="#ccd6f0";
+
+Chart.defaults.color=FONT; Chart.defaults.borderColor=GRID; Chart.defaults.font.family="Inter";
+
+// ── CLOCK ──────────────────────────────────
+function tick(){
+  const n=new Date();
+  document.getElementById("tb-clock").textContent=
+    n.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})+
+    " · "+n.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});
+}
+tick(); setInterval(tick,1000);
+
+// ── TOAST ──────────────────────────────────
+function showToast(msg){
+  const t=document.getElementById("toast");
+  document.getElementById("toast-msg").textContent=msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),2800);
+}
+
+// ── NAVIGATION ─────────────────────────────
+const pageNames={"dashboard":"Dashboard","findings":"Audit Findings","risk":"Risk Register",
+  "regulations":"Regulations","analytics":"Analytics","recommendations":"Recommendations","scorecard":"Score Card"};
+const pageIcons={"dashboard":"📊","findings":"🔍","risk":"⚠️","regulations":"📋",
+  "analytics":"📈","recommendations":"💡","scorecard":"🏆"};
+function nav(id,el){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById("page-"+id).classList.add("active");
+  document.querySelectorAll(".sb-item").forEach(i=>i.classList.remove("active"));
+  el.classList.add("active");
+  document.getElementById("tb-title").textContent=pageNames[id];
+  document.getElementById("tb-icon").textContent=pageIcons[id];
+}
+
+// ── SUBTAB (findings) ──────────────────────
+function subtab(id,el){
+  document.querySelectorAll(".tab-btn-s").forEach(b=>b.classList.remove("active"));
+  el.classList.add("active");
+  let rows;
+  if(id==="st-low")    { rows=DATA.filter(r=>r[3]==="Low");  document.getElementById("findings-tab-title").textContent=`Low Risk Findings (${rows.length})`; }
+  else if(id==="st-medium") { rows=DATA.filter(r=>r[3]==="Medium"); document.getElementById("findings-tab-title").textContent=`Medium Risk Findings (${rows.length})`; }
+  else if(id==="st-high")   { rows=DATA.filter(r=>r[3]==="High"||r[3]==="Critical"); document.getElementById("findings-tab-title").textContent=`High / Critical Findings (${rows.length})`; }
+  else if(id==="st-open")   { rows=DATA.filter(r=>r[7]==="Open"); document.getElementById("findings-tab-title").textContent=`Open Issues (${rows.length})`; }
+  else                       { rows=[...DATA]; document.getElementById("findings-tab-title").textContent=`All Audit Findings (${rows.length})`; }
+  buildTable(rows);
+}
+
+// ── SEARCH ─────────────────────────────────
+function searchFindings(q){
+  const lq=q.toLowerCase();
+  const rows=DATA.filter(r=>r.join(" ").toLowerCase().includes(lq));
+  document.getElementById("findings-tab-title").textContent=`Search Results (${rows.length})`;
+  buildTable(rows);
+}
+
+// ── TABLE ──────────────────────────────────
+function buildTable(rows){
+  const sorted=[...rows].sort((a,b)=>b[4]-a[4]);
+  document.getElementById("findings-body").innerHTML=sorted.map(r=>{
+    const rClass=r[3].toLowerCase();
+    const sClass=r[7]==="In Progress"?"inprog":r[7].toLowerCase();
+    const date=new Date(r[8]).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});
+    return `<tr>
+      <td style="color:#4f8ef7;font-weight:600">${r[0]}</td>
+      <td>${r[1]}</td><td>${r[2]}</td>
+      <td><span class="pill pill-${rClass}">${r[3]}</span></td>
+      <td style="font-weight:700;color:${RC[r[3]]}">${r[4]}</td>
+      <td><span class="pill pill-${r[5]==="Compliant"?"ok":r[5]==="Partial"?"partial":"nc"}">${r[5]}</span></td>
+      <td style="max-width:260px;color:#8899bb">${r[6].length>65?r[6].slice(0,65)+"…":r[6]}</td>
+      <td class="pill-${sClass}">${r[7]}</td>
+      <td style="color:#5a7aaa">${date}</td>
+    </tr>`;
+  }).join("");
+}
+buildTable(DATA);
+
+// ── COMPLIANCE BARS ────────────────────────
+function buildComplianceBars(){
+  const wrap=document.getElementById("compliance-bars");
+  DEPTS.forEach(dept=>{
+    const total=DATA.filter(r=>r[1]===dept).length;
+    const comp=DATA.filter(r=>r[1]===dept&&r[5]==="Compliant").length;
+    const pct=total?Math.round(comp/total*100):0;
+    const color=pct>=80?"#06d6a0":pct>=60?"#ffd166":"#ff4d6d";
+    wrap.innerHTML+=`<div class="comp-item">
+      <div class="comp-row"><span class="comp-name">${dept}</span><span class="comp-pct" style="color:${color}">${pct}%</span></div>
+      <div class="comp-track"><div class="comp-fill" style="width:${pct}%;background:${color}"></div></div>
+    </div>`;
+  });
+}
+buildComplianceBars();
+
+// ── RISK REGISTER ITEMS ────────────────────
+function buildRiskItems(){
+  ["medium","low"].forEach(level=>{
+    const cap=level==="medium"?"Medium":"Low";
+    const items=DATA.filter(r=>r[3]===cap).sort((a,b)=>b[4]-a[4]).slice(0,5);
+    const bg=level==="medium"?"rgba(255,209,102,.12)":"rgba(6,214,160,.12)";
+    const ic=level==="medium"?"🟡":"🟢";
+    const el=document.getElementById(`risk-${level}`);
+    if(!el)return;
+    el.innerHTML=items.map(r=>`
+      <div class="risk-item" style="border-color:${level==="medium"?"rgba(255,209,102,.2)":"rgba(6,214,160,.2)"}">
+        <div class="risk-icon-wrap" style="background:${bg}">${ic}</div>
+        <div class="risk-body">
+          <div class="risk-title">[${r[0]}] ${r[1]} — ${r[2]}</div>
+          <div class="risk-desc">${r[6]}</div>
+          <div class="risk-footer">
+            <span class="pill pill-${level}">${r[3]} · Score ${r[4]}</span>
+            <span class="pill" style="background:var(--card);color:${SC[r[7]]}">${r[7]}</span>
+            <span class="pill" style="background:var(--card);color:var(--muted)">${new Date(r[8]).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}</span>
+          </div>
+        </div>
+      </div>`).join("");
+  });
+}
+buildRiskItems();
+
+// ── HEATMAP ────────────────────────────────
+function buildHeatmap(){
+  const maxV=Math.max(...DEPTS.flatMap(d=>RISKS.map(rl=>DATA.filter(r=>r[1]===d&&r[3]===rl).length)));
+  let h=`<table class="heatmap-table"><thead><tr><th>Department</th>${RISKS.map(r=>`<th>${r}</th>`).join("")}</tr></thead><tbody>`;
+  DEPTS.forEach(dept=>{
+    h+=`<tr><td>${dept}</td>`;
+    RISKS.forEach(rl=>{
+      const cnt=DATA.filter(r=>r[1]===dept&&r[3]===rl).length;
+      const t=maxV>0?cnt/maxV:0;
+      const bg=cnt===0?"#162040":blendColor(t,rl);
+      const txt=cnt===0?"#243660":"#fff";
+      h+=`<td><div class="heat-cell" style="background:${bg};color:${txt}">${cnt||"·"}</div></td>`;
+    });
+    h+=`</tr>`;
+  });
+  h+="</tbody></table>";
+  document.getElementById("heatmap-wrap").innerHTML=h;
+}
+function blendColor(t,rl){
+  const c={Low:[6,214,160],Medium:[255,209,102],High:[255,140,66],Critical:[255,77,109]};
+  const d=[22,32,64];
+  const [r,g,b]=c[rl];
+  return `rgb(${Math.round(d[0]+(r-d[0])*t)},${Math.round(d[1]+(g-d[1])*t)},${Math.round(d[2]+(b-d[2])*t)})`;
+}
+buildHeatmap();
+
+// ── UNIQUE: DEPT SCORE CARD ────────────────
+function getDeptGrade(dept){
+  const rows=DATA.filter(r=>r[1]===dept);
+  const avgScore=rows.reduce((a,r)=>a+r[4],0)/rows.length;
+  const compRate=rows.filter(r=>r[5]==="Compliant").length/rows.length*100;
+  const closeRate=rows.filter(r=>r[7]==="Closed").length/rows.length*100;
+  const health=(100-avgScore*10)*0.3 + compRate*0.4 + closeRate*0.3;
+  let grade="A+",color="#06d6a0";
+  if(health<70){grade="C";color="#ff8c42";}
+  else if(health<80){grade="B";color="#ffd166";}
+  else if(health<90){grade="A";color="#06d6a0";}
+  return{grade,color,health:Math.round(health),avgScore:avgScore.toFixed(1),compRate:Math.round(compRate),closeRate:Math.round(closeRate)};
+}
+
+function buildScorecardStrip(){
+  const wrap=document.getElementById("scorecard-strip");
+  if(!wrap)return;
+  wrap.innerHTML=DEPTS.map(d=>{
+    const g=getDeptGrade(d);
+    return `<div class="scorecard-dept" title="${d}: Health ${g.health}%">
+      <div class="sc-name">${d.toUpperCase()}</div>
+      <div class="sc-circle" style="color:${g.color};border-color:${g.color};background:${g.color}22;">
+        <span>${g.grade}</span>
+      </div>
+      <div class="sc-grade" style="color:${g.color}">${g.health}%</div>
+    </div>`;
+  }).join("");
+}
+buildScorecardStrip();
+
+function buildFullScorecard(){
+  const wrap=document.getElementById("full-scorecard");
+  if(!wrap)return;
+  wrap.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:16px;">
+    ${DEPTS.map(d=>{
+      const g=getDeptGrade(d);
+      const rows=DATA.filter(r=>r[1]===d);
+      const open=rows.filter(r=>r[7]==="Open").length;
+      return `<div class="chart-card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          <div style="width:46px;height:46px;border-radius:12px;background:${g.color}22;border:2px solid ${g.color};display:flex;align-items:center;justify-content:center;font-family:'Sora',sans-serif;font-size:18px;font-weight:800;color:${g.color};">${g.grade}</div>
+          <div><div style="font-size:13px;font-weight:700;color:#fff;">${d} Dept</div><div style="font-size:10px;color:var(--muted);">Health Score: <b style="color:${g.color}">${g.health}%</b></div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div class="comp-row"><span class="comp-name">Avg Risk Score</span><span style="font-size:11px;font-weight:700;color:${g.color}">${g.avgScore}/10</span></div>
+          <div class="comp-track"><div class="comp-fill" style="width:${100-g.avgScore*10}%;background:${g.color}"></div></div>
+          <div class="comp-row" style="margin-top:4px;"><span class="comp-name">Compliance Rate</span><span style="font-size:11px;font-weight:700;color:#06d6a0">${g.compRate}%</span></div>
+          <div class="comp-track"><div class="comp-fill" style="width:${g.compRate}%;background:#06d6a0"></div></div>
+          <div class="comp-row" style="margin-top:4px;"><span class="comp-name">Issue Resolution</span><span style="font-size:11px;font-weight:700;color:#4f8ef7">${g.closeRate}%</span></div>
+          <div class="comp-track"><div class="comp-fill" style="width:${g.closeRate}%;background:#4f8ef7"></div></div>
+        </div>
+        <div style="margin-top:10px;font-size:10px;color:var(--muted);">Open: <b style="color:${open>0?"#ffd166":"#06d6a0"}">${open}</b> &nbsp;|&nbsp; Total Audits: <b style="color:#4f8ef7">${rows.length}</b></div>
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+buildFullScorecard();
+
+// ── AUDIT CALENDAR ─────────────────────────
+function buildCalendar(){
+  const wrap=document.getElementById("cal-container");
+  if(!wrap)return;
+  const days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const juneAudits={};
+  DATA.filter(r=>r[8].startsWith("2024-06")).forEach(r=>{
+    const day=parseInt(r[8].split("-")[2]);
+    if(!juneAudits[day])juneAudits[day]={Low:0,Medium:0,High:0,Critical:0};
+    juneAudits[day][r[3]]++;
+  });
+  const firstDay=new Date("2024-06-01").getDay();
+  let html=`<div class="cal-wrap">
+    ${days.map(d=>`<div class="cal-head">${d}</div>`).join("")}
+    ${Array(firstDay).fill('<div class="cal-day empty"></div>').join("")}`;
+  for(let d=1;d<=30;d++){
+    const a=juneAudits[d];
+    let bg="#162040",title="No audits";
+    if(a){
+      const total=Object.values(a).reduce((s,v)=>s+v,0);
+      title=`${total} audit(s)`;
+      if(a.Critical>0)bg="#4d1520";
+      else if(a.High>0)bg="#4d2a10";
+      else if(a.Medium>0)bg="#4d3c10";
+      else bg="#0d2d20";
+    }
+    html+=`<div class="cal-day" style="background:${bg}" title="${d} Jun 2024 — ${title}">
+      <span style="font-size:10px;color:${a?"#fff":"#5a7aaa"}">${d}</span>
+      ${a?`<span style="position:absolute;top:2px;right:3px;font-size:7px;color:#aaa">${Object.values(a).reduce((s,v)=>s+v,0)}</span>`:""}
+    </div>`;
+  }
+  html+="</div>";
+  html+=`<div class="cal-legend">
+    <div class="cal-leg-item"><div class="cal-leg-dot" style="background:#0d2d20"></div>Low</div>
+    <div class="cal-leg-item"><div class="cal-leg-dot" style="background:#4d3c10"></div>Medium</div>
+    <div class="cal-leg-item"><div class="cal-leg-dot" style="background:#4d2a10"></div>High</div>
+    <div class="cal-leg-item"><div class="cal-leg-dot" style="background:#162040"></div>No Audit</div>
+  </div>`;
+  wrap.innerHTML=html;
+}
+buildCalendar();
+
+// ── EXPORT CSV ─────────────────────────────
+function exportCSV(){
+  const headers=["Audit_ID","Department","Audit_Area","Risk_Level","Risk_Score","Compliance_Status","Issue_Description","Status","Audit_Date"];
+  const csv=[headers.join(","),...DATA.map(r=>r.map(v=>`"${v}"`).join(","))].join("\n");
+  const a=document.createElement("a");
+  a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);
+  a.download="JP_Masala_IT_Audit_2024.csv";
+  a.click();
+  showToast("CSV exported successfully!");
+}
+function exportJSON(){
+  const keys=["Audit_ID","Department","Audit_Area","Risk_Level","Risk_Score","Compliance_Status","Issue_Description","Status","Audit_Date"];
+  const json=JSON.stringify(DATA.map(r=>Object.fromEntries(keys.map((k,i)=>[k,r[i]]))),null,2);
+  const a=document.createElement("a");
+  a.href="data:application/json;charset=utf-8,"+encodeURIComponent(json);
+  a.download="JP_Masala_IT_Audit_2024.json";
+  a.click();
+  showToast("JSON exported successfully!");
+}
+function printReport(){
+  window.print();
+  showToast("Sending to printer…");
+}
+function copyStats(){
+  const total=DATA.length;
+  const comp=DATA.filter(r=>r[5]==="Compliant").length;
+  const closed=DATA.filter(r=>r[7]==="Closed").length;
+  const open=DATA.filter(r=>r[7]==="Open").length;
+  const avg=(DATA.reduce((a,r)=>a+r[4],0)/total).toFixed(1);
+  const txt=`JP Masala IT Audit Summary — FY 2024\nTotal Audits: ${total}\nCompliance Rate: ${Math.round(comp/total*100)}%\nAvg Risk Score: ${avg}/10\nClosed Issues: ${closed}\nOpen Issues: ${open}\nAudit Health: 95% (Grade A)`;
+  navigator.clipboard.writeText(txt).then(()=>showToast("Summary copied to clipboard!"));
+}
+
+// ── CHARTS ─────────────────────────────────
+const cOpts=(extra={})=>({
+  responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:FONT,font:{size:10},boxWidth:12}}},
+  scales:{x:{grid:{color:GRID},ticks:{color:FONT}},y:{grid:{color:GRID},ticks:{color:FONT}}},
+  ...extra
+});
+
+// DOUGHNUT
+new Chart(document.getElementById("doughnutChart"),{
+  type:"doughnut",
+  data:{
+    labels:["Compliant","Partial","Non-Compliant"],
+    datasets:[{data:[62,20,6],backgroundColor:["#06d6a0","#ffd166","#ff4d6d"],borderColor:"#0d1628",borderWidth:3,hoverOffset:6}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:"62%"}
+});
+
+// LINE
+const months=["Jan","Feb","Mar","Apr","May","Jun"];
+const mData=months.map((_,i)=>{const m=`2024-0${i+1}`;return DATA.filter(r=>r[8].startsWith(m)).length;});
+new Chart(document.getElementById("lineChart"),{
+  type:"line",
+  data:{
+    labels:months,
+    datasets:[
+      {label:"Total Audits",data:mData,borderColor:"#4f8ef7",backgroundColor:"rgba(79,142,247,.08)",tension:.4,fill:true,pointRadius:5,pointBackgroundColor:"#4f8ef7",borderWidth:2.5},
+      {label:"Closed",data:months.map((_,i)=>{const m=`2024-0${i+1}`;return DATA.filter(r=>r[8].startsWith(m)&&r[7]==="Closed").length;}),borderColor:"#06d6a0",tension:.4,borderDash:[3,4],pointRadius:3,borderWidth:1.8,fill:false},
+      {label:"In Progress",data:months.map((_,i)=>{const m=`2024-0${i+1}`;return DATA.filter(r=>r[8].startsWith(m)&&r[7]==="In Progress").length;}),borderColor:"#ffd166",tension:.4,borderDash:[5,4],pointRadius:3,borderWidth:1.5,fill:false},
+    ]
+  },
+  options:cOpts({plugins:{legend:{position:"top",labels:{color:FONT,font:{size:10},boxWidth:12}}}})
+});
+
+// BAR stacked
+new Chart(document.getElementById("barChart"),{
+  type:"bar",
+  data:{
+    labels:DEPTS,
+    datasets:RISKS.map(rl=>({
+      label:rl,data:DEPTS.map(d=>DATA.filter(r=>r[1]===d&&r[3]===rl).length),
+      backgroundColor:RC[rl],borderWidth:0
+    }))
+  },
+  options:cOpts({scales:{x:{stacked:true,grid:{color:GRID},ticks:{color:FONT}},y:{stacked:true,grid:{color:GRID},ticks:{color:FONT}}},plugins:{legend:{position:"top",labels:{color:FONT,font:{size:10},boxWidth:12}}}})
+});
+
+// STATUS BAR
+new Chart(document.getElementById("statusChart"),{
+  type:"bar",
+  data:{
+    labels:DEPTS,
+    datasets:[
+      {label:"Open",data:DEPTS.map(d=>DATA.filter(r=>r[1]===d&&r[7]==="Open").length),backgroundColor:"#ff4d6d",borderWidth:0},
+      {label:"In Progress",data:DEPTS.map(d=>DATA.filter(r=>r[1]===d&&r[7]==="In Progress").length),backgroundColor:"#ffd166",borderWidth:0},
+      {label:"Closed",data:DEPTS.map(d=>DATA.filter(r=>r[1]===d&&r[7]==="Closed").length),backgroundColor:"#06d6a0",borderWidth:0},
+    ]
+  },
+  options:cOpts({scales:{x:{stacked:true,grid:{color:GRID},ticks:{color:FONT}},y:{stacked:true,grid:{color:GRID},ticks:{color:FONT}}},plugins:{legend:{position:"top",labels:{color:FONT,font:{size:10},boxWidth:12}}}})
+});
+
+// RISK SCORE BAR
+new Chart(document.getElementById("riskScoreBar"),{
+  type:"bar",
+  data:{
+    labels:DEPTS,
+    datasets:[{
+      label:"Avg Risk Score",
+      data:DEPTS.map(d=>{
+        const s=DATA.filter(r=>r[1]===d).map(r=>r[4]);
+        return +(s.reduce((a,b)=>a+b,0)/s.length).toFixed(1);
+      }),
+      backgroundColor:DEPTS.map(d=>{
+        const avg=DATA.filter(r=>r[1]===d).reduce((a,r)=>a+r[4],0)/DATA.filter(r=>r[1]===d).length;
+        return avg>=9?"#ff4d6d":avg>=7?"#ff8c42":avg>=4?"#ffd166":"#06d6a0";
+      }),
+      borderRadius:5,borderWidth:0
+    }]
+  },
+  options:cOpts({plugins:{legend:{display:false}},scales:{x:{grid:{color:GRID},ticks:{color:FONT}},y:{grid:{color:GRID},ticks:{color:FONT},min:0,max:5}}})
+});
+
+// AREA CHART
+const areaCounts={};DATA.forEach(r=>{areaCounts[r[2]]=(areaCounts[r[2]]||0)+1;});
+const sortedAreas=Object.entries(areaCounts).sort((a,b)=>b[1]-a[1]);
+new Chart(document.getElementById("areaChart"),{
+  type:"bar",
+  data:{
+    labels:sortedAreas.map(e=>e[0]),
+    datasets:[{label:"Audits",data:sortedAreas.map(e=>e[1]),backgroundColor:"#4f8ef7",borderRadius:4,borderWidth:0}]
+  },
+  options:{...cOpts({plugins:{legend:{display:false}}}),indexAxis:"y",scales:{x:{grid:{color:GRID},ticks:{color:FONT}},y:{grid:{color:GRID},ticks:{color:FONT,font:{size:10}}}}}
+});
+
+// STATUS PIE
+new Chart(document.getElementById("statusPie"),{
+  type:"doughnut",
+  data:{
+    labels:["Open","In Progress","Closed"],
+    datasets:[{data:[6,14,68],backgroundColor:["#ff4d6d","#ffd166","#06d6a0"],borderColor:"#0d1628",borderWidth:3}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,cutout:"58%",plugins:{legend:{position:"right",labels:{color:FONT,font:{size:10},boxWidth:10}}}}
+});
+
+// RISK TREND LINE
+new Chart(document.getElementById("riskTrendLine"),{
+  type:"line",
+  data:{
+    labels:months,
+    datasets:[{
+      label:"Avg Risk Score",
+      data:months.map((_,i)=>{
+        const m=`2024-0${i+1}`;
+        const s=DATA.filter(r=>r[8].startsWith(m)).map(r=>r[4]);
+        return s.length?+(s.reduce((a,b)=>a+b,0)/s.length).toFixed(1):0;
+      }),
+      borderColor:"#06d6a0",backgroundColor:"rgba(6,214,160,.08)",
+      tension:.4,fill:true,pointRadius:5,pointBackgroundColor:"#06d6a0",borderWidth:2.5
+    }]
+  },
+  options:cOpts({scales:{x:{grid:{color:GRID},ticks:{color:FONT}},y:{grid:{color:GRID},ticks:{color:FONT},min:0,max:5}},plugins:{legend:{display:false}}})
+});
+
+// RADAR (scorecard page)
+new Chart(document.getElementById("radarChart"),{
+  type:"radar",
+  data:{
+    labels:DEPTS,
+    datasets:[{
+      label:"Avg Risk Score",
+      data:DEPTS.map(d=>{
+        const s=DATA.filter(r=>r[1]===d).map(r=>r[4]);
+        return +(s.reduce((a,b)=>a+b,0)/s.length).toFixed(1);
+      }),
+      backgroundColor:"rgba(6,214,160,.15)",borderColor:"#06d6a0",pointBackgroundColor:"#06d6a0",pointRadius:4,borderWidth:2
+    },{
+      label:"Compliance %",
+      data:DEPTS.map(d=>{
+        const rows=DATA.filter(r=>r[1]===d);
+        return +(rows.filter(r=>r[5]==="Compliant").length/rows.length*5).toFixed(1);
+      }),
+      backgroundColor:"rgba(79,142,247,.15)",borderColor:"#4f8ef7",pointBackgroundColor:"#4f8ef7",pointRadius:4,borderWidth:2
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:"top",labels:{color:FONT,font:{size:10},boxWidth:12}}},
+    scales:{r:{grid:{color:GRID},angleLines:{color:GRID},pointLabels:{color:FONT,font:{size:11}},ticks:{color:FONT,backdropColor:"transparent",stepSize:1},min:0,max:5}}
+  }
+});
+</script>
+</body>
+</html>
